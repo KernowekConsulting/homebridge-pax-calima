@@ -233,7 +233,7 @@ test('CO2 Clear configuration validates consistently in GUI and runtime', () => 
   }
 });
 test('startup evidence identifies the exact runtime without user configuration or credentials', () => {
-  const identity = runtimeIdentity(); assert.match(identity, /version=2\.6\.0-beta\.2/);
+  const identity = runtimeIdentity(); assert.equal(identity.split(';')[0], 'version=' + require('../package.json').version);
   for (const file of ['accessory.js', 'transport.js', 'co2-clear.js']) assert.ok(identity.includes(file + '='));
   assert.ok(!identity.includes(fan.mac) && !identity.includes(fan.pin));
 });

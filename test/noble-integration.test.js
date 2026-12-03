@@ -52,3 +52,30 @@ test('maintained Noble real API restores disabled remembered-target state as aut
   const manual=await transport.run('58:2b:db:11:22:33','00123456',async io=>decodeManual(await io.read('manual')));
   assert.equal(manual.state,'automatic');
 });
+test('real Noble cancellation and backend replacement recover a hung connection without restarting Homebridge', async t => {
+  let now = 0;
+  const events = [], oldBinding = new Binding();
+  oldBinding.connect = () => {}; // controller never completes the initial connection
+  oldBinding.disconnect = () => {}; // no live link exists to disconnect
+  oldBinding.cancelConnect = () => events.push('cancel');
+  oldBinding.stop = () => events.push('stop');
+  const oldNoble = new Noble(oldBinding), freshBinding = new Binding();
+  freshBinding.stop = () => {};
+  const transport = new Transport(oldNoble, 10, 0, {
+    now: () => now, log: () => {},
+    createNoble: () => { events.push('new-backend'); return new Noble(freshBinding); }
+  });
+  t.after(() => transport.close());
+  await once(oldNoble, 'stateChange');
+  await assert.rejects(transport.run('58:2b:db:11:22:33', '00123456', () => {}), /BLE_TIMEOUT/);
+  for (let i = 0; i < 3; i++) await assert.rejects(transport.run('58:2b:db:11:22:33', '00123456', () => {}), /BLE_RECOVERY_REQUIRED/);
+  now = 30000;
+  const wanted = encodeManual(2400, 600);
+  const result = await transport.run('58:2b:db:11:22:33', '00123456', async io => {
+    await io.write('manual', wanted); return verifyManual(await io.read('manual'), wanted);
+  });
+  assert.equal(result.state, 'boost');
+  assert.deepEqual(events, ['cancel', 'stop', 'new-backend']);
+  assert.equal(oldBinding.writes.length, 0);
+  assert.equal(freshBinding.writes.filter(x => x.uuid === UUID.manual).length, 1);
+});

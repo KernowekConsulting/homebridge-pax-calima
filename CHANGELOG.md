@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.6.0-beta.3
+
+- SvaraHome now automatically recovers from prolonged Bluetooth stalls on Linux.
+
 ## 2.6.0-beta.2
 
 - Made CO₂ Clear setup easier to follow, with a checklist for the two automations and help replacing an existing CO₂-to-Boost rule.
