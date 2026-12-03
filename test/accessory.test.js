@@ -442,3 +442,27 @@ test('pending Pause cancellation survives restart and releases native Pause afte
   await restored.attemptIntent(restored.intent);
   assert.equal(r.values.manual.toString('hex'),'0000000000');assert.equal(a.context.pendingManual,undefined);
 });
+
+test('Boost and CO2 Clear retry missed discovery after one second and confirm by readback', async t => {
+  for (const serviceName of ['boostService', 'co2ClearService']) {
+    await t.test(serviceName, async t => {
+      const {h,r} = fixture(t);
+      t.mock.timers.enable({apis:['setTimeout']});
+      const scan = r.noble.startScanning;
+      r.noble.startScanning = () => {};
+      const result = assert.rejects(set(h[serviceName], C.On, true));
+      const drain = async () => { for(let i=0;i<3;i++) await new Promise(setImmediate); };
+      await drain();
+      t.mock.timers.tick(50);
+      await result;
+      r.noble.startScanning = scan;
+      t.mock.timers.tick(999);
+      await drain();
+      assert.equal(r.writes.length, 0);
+      t.mock.timers.tick(1);
+      await drain();
+      assert.equal(r.writes.filter(x => x.name === 'manual').length, 1);
+      assert.equal(await get(h[serviceName], C.On), true);
+    });
+  }
+});

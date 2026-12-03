@@ -1,3 +1,3 @@
-# SvaraHome 2.6.0-beta.3
+# SvaraHome 2.6.0-beta.4
 
-SvaraHome now automatically recovers from prolonged Bluetooth stalls on Linux.
+Boost and CO₂ Clear retry sooner when Bluetooth discovery misses the fan.
