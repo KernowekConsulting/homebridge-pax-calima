@@ -1,28 +1,10 @@
 # Changelog
 
-## 2.6.0-beta.4
+## 2.6.0
 
-- Boost and CO₂ Clear retry sooner when Bluetooth discovery misses the fan.
-
-## 2.6.0-beta.3
-
-- SvaraHome now automatically recovers from prolonged Bluetooth stalls on Linux.
-
-## 2.6.0-beta.2
-
-- Made CO₂ Clear setup easier to follow, with a checklist for the two automations and help replacing an existing CO₂-to-Boost rule.
-- Clarified that ending CO₂ Clear hands back to the fan’s own ventilation, including its humidity response.
-- Brought speed and maximum running time together in Plugin Config, with the shorter fan timer under advanced settings.
-- Updated the included release notes to match SvaraHome’s everyday voice.
-- Kept existing controls, settings and beta.1 automations in place.
-
-## 2.6.0-beta.1
-
-- Added **CO₂ Clear**: extra ventilation when your sensor reports high CO₂, with a return to normal when it reports an acceptable level.
-- Kept you in control: using Fan, Boost or Pause takes priority over CO₂ Clear.
-- Added a choice of speed and maximum running time, with a one-hour default if the sensor's all-clear never arrives.
-- Added a setup guide for the two Home automations, recommending Controller for HomeKit for Netatmo's all-clear rule.
-- Added more detail to support logs to help investigate interrupted fan communication.
+- Added optional **CO₂ Clear** for extra ventilation when your sensor reports high CO₂. Set the fan speed and maximum running time in Plugin Config, then add the high and clear automations in Home.
+- Fan, Boost and Pause take priority over CO₂ Clear. Ending CO₂ Clear returns the fan to its own automatic ventilation.
+- Boost and CO₂ Clear retry sooner when Bluetooth discovery misses the fan. On Linux, SvaraHome can also recover its Bluetooth connection after a prolonged interruption.
 
 ## 2.5.2
 

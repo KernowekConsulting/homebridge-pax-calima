@@ -10,7 +10,7 @@ SvaraHome brings local Bluetooth control for Pax Calima and Vent-Axia Svara fans
 
 [Website and support](https://homebridge.svarahome.kernowekconsulting.co.uk) · [Plugin on npm](https://www.npmjs.com/package/homebridge-pax-calima) · [Release notes](RELEASE_NOTES.md)
 
-**Trial build: SvaraHome 2.6.0-beta.2.** Adds optional **CO₂ Clear**, alongside the existing timed Boost and Pause controls. Stable users should stay on `latest` (2.5.2); this beta is for a supervised trial. See the [CO₂ Clear beta guide](docs/CO2-CLEAR-BETA.md).
+Install or update **SvaraHome** from the Homebridge Plugins screen. CO₂ Clear is optional and works alongside timed Boost and Pause.
 
 ## What you get in Apple Home
 
@@ -53,7 +53,7 @@ In Plugin Config, choose the speed and maximum time for extra ventilation. The d
 
 If the all-clear never arrives, CO₂ Clear ends at the maximum time and returns to the fan’s automatic ventilation. That limit does not mean the room’s CO₂ has cleared. Sending On again during a session does not extend it. After the limit or a Homebridge restart, it waits for a new On request. An existing fan timer can continue briefly after a restart before returning to automatic ventilation.
 
-See the [CO₂ Clear setup and trial guide](https://github.com/KernowekConsulting/homebridge-pax-calima/blob/v2.6.0-beta.2/docs/CO2-CLEAR-BETA.md) for the full walkthrough and ways to return to your previous setup.
+See the [CO₂ Clear setup guide](docs/CO2-CLEAR-BETA.md) for the full walkthrough and ways to return to your previous setup.
 
 ## Use your own words
 
