@@ -31,6 +31,18 @@ test('healthy peer success suppresses repeated resets for one powered-off fan', 
     p.success('healthy-peer'); assert.equal(p.reason(), null);
   }
 });
+test('a previously reachable fan gets one recovery per scan outage while its peer still responds', () => {
+  let now = 0; const p = new RecoveryPolicy({ now: () => now });
+  const miss = () => { p.failure(mac, radioFailure(), false); p.success('healthy-peer'); now += 10000; };
+  p.success(mac);
+  for (let i = 0; i < 11; i++) { miss(); assert.equal(p.reason(), null); }
+  miss(); assert.equal(p.reason(), 'previously reachable fan missing from scans');
+  p.started();
+  for (let i = 0; i < 120; i++) { miss(); assert.equal(p.reason(), null); }
+  p.success(mac);
+  for (let i = 0; i < 12; i++) miss();
+  assert.equal(p.reason(), 'previously reachable fan missing from scans');
+});
 test('authentication and control validation errors never trigger radio recovery', () => {
   for (const code of ['AUTH_REJECTED', 'INVALID_SPEED', 'COMMAND_SUPERSEDED', 'CONTROL_REQUIRES_MULTIMODE']) {
     let now = 0; const p = new RecoveryPolicy({ now: () => now });
