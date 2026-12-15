@@ -259,3 +259,22 @@ for (const owned of [false, true]) test('CO2 Clear Off preserves running automat
   assert.equal(await h.pauseService.getCharacteristic(C.On).handleGetRequest(), false);
   assert.equal(await h.co2ClearService.getCharacteristic(C.On).handleGetRequest(), false);
 });
+
+test('CO2 demand survives repeated service discovery drops and writes once on the prompt retry', async t => {
+  const { h, r, tick } = fixture(t);
+  const discover = r.peripheral.discoverServicesAsync.bind(r.peripheral);
+  let attempts = 0;
+  r.peripheral.discoverServicesAsync = async () => {
+    if (++attempts <= 2) throw Error('connection lost');
+    return discover();
+  };
+  await assert.rejects(set(h, true));
+  await tick(999);
+  assert.equal(manualWrites(r).length, 0);
+  await tick(1);
+  assert.equal(manualWrites(r).length, 1);
+  assert.equal(h.intent, null);
+  assert.ok(h.co2Clear.current.expectedEnd > 0);
+  await set(h, false);
+  assert.equal(decodeManual(r.values.manual).state, 'automatic');
+});

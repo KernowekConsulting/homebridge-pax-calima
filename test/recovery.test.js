@@ -43,6 +43,20 @@ test('a previously reachable fan gets one recovery per scan outage while its pee
   for (let i = 0; i < 12; i++) miss();
   assert.equal(p.reason(), 'previously reachable fan missing from scans');
 });
+test('service discovery failures after restart trigger one recovery even with a responsive peer', () => {
+  let now = 0;
+  const policy = new RecoveryPolicy({ now: () => now });
+  for (let outage = 0; outage < 2; outage++) {
+    for (let i = 0; i < 7; i++) {
+      if (i % 2) policy.failure(mac, radioFailure(), false, 'scan');
+      else policy.failure(mac, new Error('disconnected'), false, 'discover-services');
+      policy.success('healthy-peer');
+      now += 20000;
+    }
+    assert.equal(policy.reason(), outage === 0 ? 'fan repeatedly failed service discovery' : null);
+    if (outage === 0) { policy.started(); now += 300000; }
+  }
+});
 test('authentication and control validation errors never trigger radio recovery', () => {
   for (const code of ['AUTH_REJECTED', 'INVALID_SPEED', 'COMMAND_SUPERSEDED', 'CONTROL_REQUIRES_MULTIMODE']) {
     let now = 0; const p = new RecoveryPolicy({ now: () => now });

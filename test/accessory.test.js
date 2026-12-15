@@ -466,3 +466,76 @@ test('Boost and CO2 Clear retry missed discovery after one second and confirm by
     });
   }
 });
+
+test('Boost survives an immediate discovery drop with one confirmed control write', async t => {
+  const { r, h } = fixture(t);
+  const discover = r.peripheral.discoverServicesAsync.bind(r.peripheral);
+  let attempts = 0;
+  r.peripheral.discoverServicesAsync = async () => {
+    if (++attempts === 1) throw new Error('connection lost');
+    return discover();
+  };
+  await set(h.boostService, C.On, true);
+  assert.equal(attempts, 2);
+  assert.equal(await get(h.boostService, C.On), true);
+  assert.equal(r.writes.filter(write => write.name === 'manual').length, 1);
+});
+
+test('Boost publishes the verified control readback without duplicate Bluetooth reads', async t => {
+  const { r, h } = fixture(t);
+  const counts = {};
+  const { UUID } = require('../lib/protocol');
+  for (const name of ['manual', 'mode', 'status', 'silent']) {
+    const char = r.chars.find(c => c.uuid === UUID[name]);
+    const read = char.readAsync;
+    char.readAsync = () => { counts[name] = (counts[name] || 0) + 1; return read(); };
+  }
+  await set(h.boostService, C.On, true);
+  assert.deepEqual(counts, { mode: 1, manual: 2, silent: 1, status: 1 });
+  assert.equal(await get(h.boostService, C.On), true);
+});
+
+for (const on of [true, false]) {
+  test('Boost ' + (on ? 'On' : 'Off') + ' recovers after two discovery drops without another Home request', async t => {
+    const { r, h } = fixture(t);
+    t.mock.timers.enable({ apis: ['setTimeout'] });
+    if (!on) await set(h.boostService, C.On, true);
+    const writes = () => r.writes.filter(write => write.name === 'manual').length;
+    const before = writes();
+    const discover = r.peripheral.discoverServicesAsync.bind(r.peripheral);
+    let attempts = 0;
+    r.peripheral.discoverServicesAsync = async () => {
+      if (++attempts <= 2) throw new Error('connection lost');
+      return discover();
+    };
+    await assert.rejects(set(h.boostService, C.On, on));
+    assert.equal(writes(), before);
+    t.mock.timers.tick(1000);
+    for (let i = 0; i < 3; i++) await new Promise(setImmediate);
+    assert.equal(attempts, 3);
+    assert.equal(writes(), before + 1);
+    assert.equal(h.intent, null);
+    assert.equal(await get(h.boostService, C.On), on);
+  });
+}
+
+test('speed tile follows the measured motor ramp and resumes ordinary polling', async t => {
+  const { r, h } = fixture(t);
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  await set(h.boostService, C.On, true);
+  const sample = async (delay, rpm) => {
+    r.values.status.writeUInt16LE(rpm, 6);
+    t.mock.timers.tick(delay);
+    for (let i = 0; i < 4; i++) await new Promise(setImmediate);
+    return get(h.fanService, C.RotationSpeed);
+  };
+  for (const rpm of [1025, 1800, 2375, 2400]) {
+    assert.equal(await sample(1500, rpm), rpm / 25);
+  }
+  assert.equal(await sample(9999, 2350), 96);
+  assert.equal(await sample(1, 2350), 94);
+  await set(h.boostService, C.On, false);
+  assert.equal(await sample(1500, 1750), 70);
+  assert.equal(await sample(1500, 1000), 40);
+  assert.equal(r.writes.filter(w => w.name === 'manual').length, 2);
+});

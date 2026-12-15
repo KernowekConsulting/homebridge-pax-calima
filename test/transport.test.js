@@ -160,3 +160,16 @@ test('shutdown during authentication processing does not execute the action',asy
   await assert.rejects(t.run(mac,pin,async()=>{called=true;}),/BLE_UNAVAILABLE/);
   assert.equal(called,false);assert.equal(r.writes.filter(w=>w.name!=='auth').length,0);
 });
+
+test('shutdown while scan-stop is pending never opens a new connection', async () => {
+  const radio = fakeRadio();
+  let finishStop;
+  radio.noble.stopScanningAsync = () => new Promise(resolve => { finishStop = resolve; });
+  const transport = new Transport(radio.noble, 200, 0);
+  const session = transport.run(mac, pin, async () => {});
+  await new Promise(resolve => setImmediate(resolve));
+  transport.close();
+  finishStop();
+  await assert.rejects(session, /BLE_UNAVAILABLE/);
+  assert.ok(!radio.events.includes('connect'));
+});

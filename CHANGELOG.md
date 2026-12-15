@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.6.1
+
+Boost, Pause and CO₂ Clear retry sooner when Bluetooth drops. The Home fan tile now follows measured speed more closely as the fan speeds up or slows down.
+
 ## 2.6.0
 
 - Added optional **CO₂ Clear** for extra ventilation when your sensor reports high CO₂. Set the fan speed and maximum running time in Plugin Config, then add the high and clear automations in Home.
