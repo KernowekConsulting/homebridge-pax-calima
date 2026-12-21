@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.6.2-beta.1
+
+Boost stays visible even if the fan reports an invalid speed. Pending Boost and Pause requests expire after two minutes. With your own CO₂ sensor and an optional Apple Home automation, CO₂ Clear can resume after a restart.
+
 ## 2.6.1
 
 Boost, Pause and CO₂ Clear retry sooner when Bluetooth drops. The Home fan tile now follows measured speed more closely as the fan speeds up or slows down.

@@ -1,7 +1,7 @@
 {
   "name": "homebridge-pax-calima",
   "displayName": "SvaraHome",
-  "version": "2.6.1",
+  "version": "2.6.2-beta.1",
   "description": "SvaraHome brings CO₂ Clear automation, timed Boost, Pause and local Bluetooth fan control into Apple Home.",
   "main": "index.js",
   "keywords": [
@@ -48,18 +48,13 @@
     "index.js",
     "lib/",
     "config.schema.json",
-    "assets/",
+    "assets/svarahome.png",
+    "assets/homebridge-pax-calima.png",
     "README.md",
     "CHANGELOG.md",
     "RELEASE_NOTES.md",
     "LICENSE",
-    "docs/VALIDATION.md",
-    "docs/VERIFICATION.md",
-    "docs/DEPENDENCY-SECURITY.md",
     "scripts/check-native.cjs",
-    "docs/BETA1-LIVE-DIAGNOSTIC.md",
-    "docs/pi-live-control-evidence-20261025.jsonl",
-    "docs/STABLE-PROMOTION.md",
     "docs/CO2-CLEAR-BETA.md"
   ],
   "dependencies": {
@@ -68,5 +63,8 @@
   "funding": {
     "type": "buymeacoffee",
     "url": "https://buymeacoffee.com/jayc68"
+  },
+  "overrides": {
+    "semver": "7.8.6"
   }
 }

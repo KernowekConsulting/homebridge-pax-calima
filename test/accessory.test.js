@@ -539,3 +539,38 @@ test('speed tile follows the measured motor ramp and resumes ordinary polling', 
   assert.equal(await sample(1500, 1000), 40);
   assert.equal(r.writes.filter(w => w.name === 'manual').length, 2);
 });
+
+test('Boost survives invalid tachometer samples and updates from the next measured RPM without another write', async t => {
+  const { h, r } = fixture(t);
+  const sensor = r.chars.find(c => c.uuid === require('../lib/protocol').UUID.status);
+  const samples = [50237, 2375, 50237, 50237, 2250];
+  sensor.readAsync = async () => {
+    const frame = Buffer.from(r.values.status);
+    frame.writeUInt16LE(samples.shift(), 6);
+    return frame;
+  };
+  await set(h.boostService, C.On, true);
+  assert.equal(await get(h.fanService, C.RotationSpeed), 95);
+  await h.poll();
+  assert.equal(await get(h.boostService, C.On), true);
+  await assert.rejects(get(h.fanService, C.RotationSpeed));
+  await h.poll();
+  assert.equal(await get(h.fanService, C.RotationSpeed), 90);
+  assert.equal(r.writes.filter(w => w.name === 'manual').length, 1);
+});
+
+test('steady readings reduce traffic and a missed poll prompts an earlier check', async t => {
+  const { h, r } = fixture(t);
+  const delays = [];
+  h.schedule = delay => delays.push(delay);
+  for (let i = 0; i < 4; i++) await h.poll();
+  assert.deepEqual(delays, [10000, 10000, 10000, 20000]);
+  const connect = r.peripheral.connectAsync;
+  r.peripheral.connectAsync = async () => { throw Error('miss'); };
+  await h.poll();
+  assert.equal(delays.at(-1), 5000);
+  assert.equal(h.fault, false);
+  r.peripheral.connectAsync = connect;
+  await h.poll();
+  assert.equal(delays.at(-1), 10000);
+});

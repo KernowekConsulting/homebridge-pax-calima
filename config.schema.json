@@ -35,6 +35,12 @@
               "description": "Enter this fan’s six- or eight-digit PIN, including any leading zeroes. The PIN is stored in your Homebridge configuration.",
               "secret": true
             },
+            "recheckCO2OnRestart": {
+              "title": "Ask Apple Home to check CO₂ after a restart",
+              "type": "boolean",
+              "default": false,
+              "description": "Adds a CO₂ Recheck sensor. Create a Home automation for its motion event that reads your room’s CO₂ sensor and switches CO₂ Clear on for high or off for acceptable."
+            },
             "maxManualRpm": {
               "title": "Maximum requested speed for this fan (RPM)",
               "type": "integer",
@@ -109,7 +115,7 @@
         "title": "Show CO₂ Clear in Apple Home",
         "type": "boolean",
         "default": true,
-        "description": "Extra ventilation when CO₂ rises. Set up two automations: CO₂ high → CO₂ Clear On; CO₂ acceptable → CO₂ Clear Off. For Netatmo, use Controller for HomeKit to create the all-clear rule. CO₂ Clear Off returns control to the fan’s own ventilation, including its humidity response. The switch starts Off and waits for an automation or your command."
+        "description": "Extra ventilation when CO₂ rises. Set up two automations: CO₂ high → CO₂ Clear On; CO₂ acceptable → CO₂ Clear Off. Use your own CO₂ sensor in Apple Home. CO₂ Clear Off returns control to the fan’s own ventilation, including its humidity response. The switch starts Off and waits for an automation or your command."
       },
       "co2ClearRpm": {
         "title": "Speed for extra ventilation (RPM)",
@@ -153,7 +159,8 @@
             "fans[].name",
             "fans[].mac",
             "fans[].pin",
-            "fans[].maxManualRpm"
+            "fans[].maxManualRpm",
+            "fans[].recheckCO2OnRestart"
           ]
         }
       ]

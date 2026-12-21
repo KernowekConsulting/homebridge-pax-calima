@@ -43,7 +43,7 @@ CO₂ Clear links your CO₂ sensor and fan through two Home automations. It sta
 3. Create **CO₂ acceptable → CO₂ Clear Off**. Select CO₂ Clear, not Fan Off or Pause.
 4. Disable the old CO₂-to-Boost automation once the new pair is ready, so it cannot interrupt CO₂ Clear. Keep a record of it if you want to return to timed Boost.
 
-For Netatmo’s all-clear rule we recommend **Controller for HomeKit**, an additional app that may require its own licence. Apple Home’s editor offers Netatmo’s high-CO₂ trigger, but not the matching all-clear trigger. Use Controller’s regular HomeKit automations; its separate Workflows or Controller Hub are not needed. Choose **Carbon dioxide Detected: Yes** for high and **No** for acceptable. Netatmo’s built-in high level is above 1600 ppm. Use that flag, not its combined Air Quality reading.
+Choose the high and acceptable events from your own CO₂ sensor. If Apple Home only offers the high event, a HomeKit automation editor such as Controller for HomeKit may also expose the all-clear event.
 
 Start with one sensor and one fan. The switch waits for your automations; SvaraHome does not read the sensor directly. Check both saved actions and then observe a real rise and return to acceptable CO₂. Creating the rules is the start of the trial, not proof that both sensor events arrive.
 
@@ -52,6 +52,8 @@ Start with one sensor and one fan. The switch waits for your automations; SvaraH
 In Plugin Config, choose the speed and maximum time for extra ventilation. The defaults are 2400 RPM (96% on the Home speed scale) and one hour, respecting a lower limit set for an individual fan. The shorter fan timer sits under **CO₂ Clear — advanced timer** and normally stays at 15 minutes.
 
 If the all-clear never arrives, CO₂ Clear ends at the maximum time and returns to the fan’s automatic ventilation. That limit does not mean the room’s CO₂ has cleared. Sending On again during a session does not extend it. After the limit or a Homebridge restart, it waits for a new On request. An existing fan timer can continue briefly after a restart before returning to automatic ventilation.
+
+To check the room again after a restart, enable **Ask Apple Home to check CO₂ after a restart** for that fan and add the extra automation described in the guide. This is off by default.
 
 See the [CO₂ Clear setup guide](docs/CO2-CLEAR-BETA.md) for the full walkthrough and ways to return to your previous setup.
 
@@ -116,6 +118,7 @@ The address and PIN are examples. Use your own fan’s details. A Bluetooth addr
 | `co2ClearLeaseMinutes` | Finite fan timer renewed while demand is active; default 15, range 1–15 minutes. |
 | `co2ClearMaxMinutes` | Maximum demand session; default 60, range 1–240 minutes. Repeated On cannot extend it. |
 | `showPauseSwitch` | Show the separate Pause Fan switch. Default: `false`; an explicitly enabled setting stays enabled. |
+| `fans[].recheckCO2OnRestart` | Optional CO₂ Recheck motion event for a Home automation. Defaults to off. |
 | `fans[].maxManualRpm` | Optional per-fan limit for Boost and slider requests. Leave blank for a conservative 2400 RPM target limit. Only raise it to a speed verified to work on your fan. This does not cap displayed measurement or alter permanent presets. |
 | `silentHoursStart` / `silentHoursEnd` | Optional saved quiet-hours schedule, in 24-hour format. Set both times, or leave both blank to retain the fan’s own schedule. |
 | `showSilentSwitch` | Show the saved schedule’s enable/disable switch. Default: `false`. |
@@ -132,7 +135,7 @@ Check its address and PIN privately in Plugin Config, Bluetooth range/adapter ac
 
 Temporary connection failures leave the newest manual request waiting for retry. A waiting request can start later when the fan reconnects. Turn the main Fan on to replace it with return-to-automatic. Siri may time out before recovery; that timeout does not cancel the waiting request.
 
-This also covers Pause On, Pause Off and returning to automatic ventilation. SvaraHome waits ten seconds after a failed attempt before retrying; requests share one Bluetooth queue, so delivery can take longer. Pending requests survive a child-bridge restart, and a newer manual command replaces the older request. A lost reply is checked against the running timer before resending, so recovery does not keep restarting the timer. Rejected credentials, invalid commands and mismatched fan readbacks stop retries and need correction.
+This also covers Pause On, Pause Off and returning to automatic ventilation. SvaraHome retries for up to two minutes from the original request, even across a restart. A newer manual command replaces it. Unconfirmed commands saved by an older version without an expiry time are discarded on upgrade. A lost reply is checked against the running timer before resending, so recovery does not keep restarting the timer. Rejected credentials, invalid commands and mismatched fan readbacks stop retries and need correction.
 
 Tiles follow confirmed fan state. Background readings are retained only within a 45-second freshness limit; failed commands, stale data and invalid readings report communication faults. A rejected PIN stops unattended authentication retries: correct the saved details, restart the child bridge, then try again.
 
@@ -150,4 +153,4 @@ An explicitly enabled Pause switch remains enabled after upgrading. Turn off **S
 
 SvaraHome is independent of Apple, Homebridge, Pax and Vent-Axia. **Homebridge verification was granted on 28 October 2026.** Homebridge controls the verification badge and central plugin icon; bundling the SvaraHome artwork does not grant either.
 
-For help, start with the [SvaraHome website](https://homebridge.svarahome.kernowekconsulting.co.uk) or [GitHub issues](https://github.com/KernowekConsulting/homebridge-pax-calima/issues). [Validation evidence](docs/VALIDATION.md) and [verification preparation](docs/VERIFICATION.md) are available separately.
+For help, start with the [SvaraHome website](https://homebridge.svarahome.kernowekconsulting.co.uk) or [GitHub issues](https://github.com/KernowekConsulting/homebridge-pax-calima/issues). [Validation evidence](https://github.com/KernowekConsulting/homebridge-pax-calima/blob/main/docs/VALIDATION.md) and [verification preparation](https://github.com/KernowekConsulting/homebridge-pax-calima/blob/main/docs/VERIFICATION.md) are available separately.

@@ -1,70 +1,28 @@
-# CO₂ Clear setup
+# Set up CO₂ Clear
 
-CO₂ Clear is a separate third control alongside timed Boost Fan and Pause Fan. It maintains a bounded ventilation request between High and Clear events. The existing fan accessory identities, room assignments and ordinary controls are retained.
+You need a CO₂ sensor in Apple Home and a home hub to run the automations. SvaraHome receives the on and off requests from Home. It cannot measure CO₂ or tell you when the air has cleared.
 
-## Before you start
+## Add two automations
 
-CO₂ Clear needs a pair of Home automations: **CO₂ high → CO₂ Clear On**, and **CO₂ acceptable → CO₂ Clear Off**. Check both rules before relying on it.
+1. When your room’s sensor reports high CO₂, switch **CO₂ Clear** on for the fan in that room. Leave the automation’s automatic turn-off timer disabled.
+2. When the same sensor reports acceptable CO₂, switch **CO₂ Clear** off. Using Fan Off or Pause would pause normal ventilation.
 
-**CO₂ Clear Off ends extra ventilation, not ventilation needed for humidity.** The fan returns to its own automatic control and may keep running. Never use main Fan Off or Pause as the all-clear action: those request a timed pause. CO₂ Clear has no humidity measurement and does not change the fan’s humidity settings.
+If Home only offers the high event, try a HomeKit automation editor such as Controller for HomeKit. Look for both Yes and No under Carbon Dioxide Detected. If your sensor reports only a number, use the thresholds appropriate for your setup in an editor that supports them. Check both rules before relying on them. Disable any older rule that starts Boost for the same event.
 
-If the new control is missing in Controller after an upgrade, close and reopen Controller first. That refreshed the accessory list during this trial without changing the fan, pairing or Homebridge. A stale third-party list is not a reason to reset accessories.
+## Check the room after a restart
 
-In Plugin Config, the main CO₂ Clear section holds visibility, speed and maximum running time. The shorter disconnect timer is under the collapsed advanced-timer section. Saved settings and existing Home automations are retained when upgrading from beta.1; do not create duplicate rules if the correct pair already exists.
+This extra step is optional and off by default. In Plugin Config, enable **Ask Apple Home to check CO₂ after a restart** for the chosen fan. Keep CO₂ Clear enabled.
 
-## Required automation editor: decide before using this feature
+1. In Apple Home, create a sensor automation for motion detected by that fan’s **CO₂ Recheck**. This virtual sensor asks Home to check the room. It does not detect movement.
+2. Convert the action to a shortcut. Read the current CO₂ state from your real sensor.
+3. Switch the same fan’s **CO₂ Clear** on if high or off if acceptable. If the reading is unavailable, stop without sending either action. Keep the two regular automations.
 
-**Apple Home alone does not expose the Netatmo CO₂-clear automation event. Use Controller for HomeKit to create that rule.** Controller is an additional app; check its current licensing and Home access requirements. This is an optional feature dependency, not an assumption that customers already have it. Ordinary timed Boost and Pause need neither Controller nor a CO₂ sensor.
+After the fan reconnects, SvaraHome repeats the request while it waits for an answer. A pending manual command takes priority. A previous high reading alone cannot start the fan. An existing session keeps its remaining time. If the limit has passed, the startup check cannot restart that session.
 
-Use the regular **HomeKit Automations** editor, not Controller Workflows. These are HomeKit rules for the existing Apple Home hub; this design does not require a separate Controller Hub or SvaraHome cloud account. The steps below use Controller for HomeKit.
+## What to expect
 
-On 30 October, read-only inspection of the owner's Netatmo Kitchen Climate showed:
+CO₂ Clear shows On once the fan confirms its timer. The fan tile shows measured speed, which can take a few seconds to settle. The default target is 2400 RPM, subject to the fan’s configured limit.
 
-- Apple Home's CO₂ event editor offers only **Detects High Carbon Dioxide**.
-- Controller's editor exposes **Carbon dioxide Detected = No** as a **Value is** start event. At inspection the sensor reported No and 916 ppm.
-- Both inspections were cancelled without saving rules or sending fan commands.
+The fan runs on a short timer, normally 15 minutes. SvaraHome renews it until the all-clear or the maximum running time, normally one hour. Repeated On requests during a session do not extend that limit. If the bridge stops, the last timer can still run to expiry.
 
-This establishes an editable clear rule and a readable normal state, not delivery of a real high-to-normal notification. That transition must be demonstrated during the live trial. Netatmo's [official HomeKit guide](https://helpcenter.netatmo.com/hc/en-us/articles/360010067180-What-can-you-do-with-a-Station-paired-with-Apple-HomeKit) documents detected/high above **1600 ppm**. The owner chose to retain this built-in flag, with no custom 1500 ppm threshold. A warning notification and a characteristic state-change event are different things; no separate normal notification banner is required for an automation.
-
-## Home automation rules
-
-After updating SvaraHome, confirm Boost and Pause work. Check the fan and room, verify the High scene contains only CO₂ Clear On and the Clear scene only CO₂ Clear Off, and confirm both rules are enabled without unintended time or presence restrictions. Do not run an existing CO₂-to-Boost rule alongside the new CO₂ Clear rule: the newer ordinary Boost command would intentionally take priority and cancel CO₂ Clear renewal. Record the old rule so it can be restored for rollback.
-
-For **one CO₂ sensor and one fan**:
-
-1. **High:** Kitchen Carbon Dioxide Sensor detects High → Kitchen CO₂ Clear On. Apple Home's existing High trigger is suitable. Leave Home's delayed **Turn Off** timer disabled for this CO₂ Clear rule; the Clear rule and plugin session limit handle termination.
-2. **Clear:** in Controller → Automations → Add Start Event → Accessory → Kitchen Climate → Carbon Dioxide Sensor → **Carbon dioxide Detected** → **Value is No**. Action: Kitchen **CO₂ Clear Off**. Select the CO₂ Clear switch, not Fan Off (which would pause ventilation). Save the rule.
-3. Review both rules, the selected Home, fan and sensor, and any time/presence restrictions. A sensor that is already High at setup will not necessarily produce a new High transition; a deliberate manual CO₂ Clear trial is separate from a real sensor-trigger test.
-
-Use the Detected flag, not **Air Quality**. Netatmo's Air Quality combines CO₂, temperature and humidity and is not an equivalent CO₂-clear measurement. The MVP does not aggregate multiple sensors: several independent Clear rules could clear another sensor's active demand. Multi-sensor demand arbitration is deferred.
-
-## Settings and behaviour
-
-| Setting | Default | Allowed values |
-|---|---:|---|
-| co2ClearEnabled | true | true/false; shows the third switch, initially Off |
-| co2ClearRpm | 2400 | 1000–2400 RPM, steps of 25; also capped by each fan's maxManualRpm |
-| co2ClearLeaseMinutes | 15 | 1–15 minutes |
-| co2ClearMaxMinutes | 60 | 1–240 minutes |
-
-2400 RPM is 96% on the plugin's 2500 RPM display scale. Measured motor speed remains a separate reading. CO₂ Clear starts a finite fan timer, confirms its readback, and renews halfway through the reported remaining time. The last timer is shortened to the remaining maximum-session budget. Repeated On does not restart or extend that maximum session. Boost's ordinary duration/speed configuration remains separate.
-
-CO₂ Clear On means the demand session is armed; it is not a CO₂ reading or a claim that every Bluetooth operation succeeded. Failed commands retain existing communication-error/retry behaviour. Receipt, pending/retry, confirmed timer, renewal, cancellation and cap events are logged. A Clear/Off stops renewal immediately and requests release of its owned override. The existing Boost/Pause switches and measured speed show actual verified fan state; demand Off alone is not proof that the release command has reached the fan.
-
-Manual Fan On/Off, Boost, Pause or speed-slider commands cancel CO₂ Clear renewal and take priority. A later CO₂ Clear Off does not cancel those replacement requests. Recognisable native-app changes (Pause, a different boost speed, or early return to automatic) also end demand. The BLE protocol has no ownership tag: an out-of-band app command with the identical speed/timer cannot always be distinguished. Avoid simultaneous control from the native app while testing the rules.
-
-## Missing sensor, restart and maximum session
-
-The plugin **does not poll Apple Home or the sensor** and cannot determine freshness from a latched High. If the sensor/network/Home hub fails before Clear, CO₂ Clear keeps renewing only within its configured maximum session. At that limit it turns demand Off and requests automatic ventilation, even if CO₂ has not cleared. It does not report that the air is acceptable. A new explicit On is required to start another session; old High is not replayed automatically.
-
-If Homebridge shuts down, renewals stop; the last finite fan timer expires naturally within the configured lease. Restart never restores a previous High or an air-renewal request. A pending ordinary Boost/Pause request retains its existing restart behaviour. A pending CO₂ Clear release is not retried indefinitely: its cleanup window is bounded by a lease, after which the native timer is the fallback. A command already dispatched over BLE can complete after a newer demand arrives; the queued latest request reconciles that state.
-
-Switching CO₂ Clear off in configuration removes its control and stops future renewals after the child restart. An existing fan timer can run to expiry. Do not hide the control before reviewing the Home rules that reference it.
-
-## Proposed supervised checks
-
-After updating SvaraHome, confirm both fans reconnect and that CO₂ Clear is initially off. Test CO₂ Clear On and Off manually before relying on the sensor rules. Then verify both directions of the real sensor transition in your Home.
-
-## Return to your previous setup
-
-Turn CO₂ Clear off and confirm the fan returns to automatic ventilation. If a fan is unreachable, its timer can expire locally. Disable both CO₂ Clear automations before restoring any previous CO₂-to-Boost rule.
+Fan, Boost and Pause take priority. Ending CO₂ Clear returns control to the fan, which may still run for humidity. To remove the feature, disable its Home automations before hiding the controls in Plugin Config.

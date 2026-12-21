@@ -278,3 +278,117 @@ test('CO2 demand survives repeated service discovery drops and writes once on th
   await set(h, false);
   assert.equal(decodeManual(r.values.manual).state, 'automatic');
 });
+
+for (const high of [false, true]) {
+  test('Opted-in fan requests fresh sensor state after startup: high=' + high, async t => {
+    const {h, r, tick, a} = fixture(t, {}, {...fan, recheckCO2OnRestart: true});
+    const motion = h.recheckService.getCharacteristic(C.MotionDetected);
+    await h.poll();
+    await tick(10000);
+    assert.equal(motion.value, true);
+    assert.equal(manualWrites(r).length, 0);
+    await set(h, high);
+    assert.equal(h.co2Clear.active, high);
+    assert.equal(manualWrites(r).length, high ? 1 : 0);
+    assert.equal(motion.value, false);
+    await tick(30000);
+    assert.equal(motion.value, false);
+    if (high) assert.ok(a.context.co2Deadline > Date.now());
+  });
+}
+
+test('an unanswered sensor check retries without running the motor; Pause cancels it', async t => {
+  const {h, r, tick} = fixture(t, {}, {...fan, recheckCO2OnRestart: true});
+  await h.poll(); await tick(10000); await tick(30000);
+  await h.poll(); await tick(10000);
+  assert.equal(h.recheckService.getCharacteristic(C.MotionDetected).value, true);
+  assert.equal(manualWrites(r).length, 0);
+  await h.manual('pause', true);
+  assert.equal(h.awaitingSensor, false);
+  assert.equal(decodeManual(r.values.manual).state, 'pause');
+});
+
+test('a fresh high after restart respects the previous session deadline', async t => {
+  const {h, a, r} = fixture(t, {}, {...fan, recheckCO2OnRestart: true});
+  a.context.co2Deadline = Date.now() + 45000;
+  await h.poll(); await set(h, true);
+  assert.ok(decodeManual(r.values.manual).seconds <= 45);
+});
+
+test('opt-out fan does not acquire a CO₂ recovery service or send a recovery command', async t => {
+  const {h, r, tick} = fixture(t);
+  await h.poll(); await tick(60000);
+  assert.equal(h.recheckService, undefined);
+  assert.equal(manualWrites(r).length, 0);
+});
+
+test('late recheck cannot override a subsequent Pause', async t => {
+  const {h,r,tick} = fixture(t, {}, {...fan,recheckCO2OnRestart:true});
+  await h.poll();
+  await tick(10000);
+  await h.manual('pause',true);
+  await assert.rejects(set(h,true));
+  assert.equal(decodeManual(r.values.manual).state,'pause');
+  assert.equal(manualWrites(r).length,1);
+});
+test('a restart after the deadline cannot silently extend ventilation', async t => {
+  const {h,a,r} = fixture(t, {}, {...fan,recheckCO2OnRestart:true});
+  a.context.co2Deadline = Date.now()-60000;
+  await h.poll();
+  await set(h,true);
+  assert.equal(manualWrites(r).length,0);
+  assert.equal(h.co2Clear.active,false);
+  await set(h,false);
+  await set(h,true);
+  assert.equal(manualWrites(r).length,1);
+  assert.equal(h.co2Clear.confirmedActive,true);
+});
+test('pending demand is not shown as confirmed ventilation', async t => {
+  const {h,r} = fixture(t);
+  await h.poll();
+  r.peripheral.connectAsync = async () => { throw new FanError('BLE_TIMEOUT'); };
+  await assert.rejects(set(h,true));
+  assert.equal(h.co2Clear.active,true);
+  assert.equal(h.co2Clear.confirmedActive,false);
+});
+test('expired manual command cannot be replayed from disk or in a queue', async t => {
+  const {h,a,r,platform} = fixture(t);
+  let release;
+  const gate = h.session(() => new Promise(resolve => {release=resolve;}));
+  await drain();
+  const pending = h.manual('boost',true);
+  h.intent.expiresAt = Date.now()-1;
+  h.saveIntent();
+  const next = new FanAccessory(platform,homebridge,a,fan);
+  t.after(()=>next.close());
+  assert.equal(next.intent,null);
+  release();
+  await gate;
+  await assert.rejects(pending);
+  assert.equal(manualWrites(r).length,0);
+});
+test('startup recheck cannot silently extend a capped session',async t=>{
+  const {h,a,r,tick,platform} = fixture(t,{co2ClearMaxMinutes:1},{...fan,recheckCO2OnRestart:true});
+  await set(h,true);
+  await tick(60001);
+  assert.equal(a.context.co2Capped,true);
+  h.close();
+  const next = new FanAccessory(platform,homebridge,a,{...fan,recheckCO2OnRestart:true});
+  t.after(()=>next.close());
+  const count = manualWrites(r).length;
+  await set(next,true);
+  assert.equal(manualWrites(r).length,count);
+  await set(next,false);
+  await set(next,true);
+  assert.equal(next.co2Clear.confirmedActive,true);
+});
+
+test('an unanswered startup check cannot take over a native Boost at the same speed', async t => {
+  const {h, r, tick} = fixture(t, {}, {...fan, recheckCO2OnRestart:true});
+  r.values.manual = require('../lib/protocol').encodeManual(2400, 600);
+  await h.poll();
+  await tick(10000);
+  assert.equal(h.awaitingSensor, false);
+  assert.equal(h.recheckService.getCharacteristic(C.MotionDetected).value, false);
+  assert.equal(manualWrites(r).length, 0);
+});
